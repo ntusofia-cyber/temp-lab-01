@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Seattle Trip 2025</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&family=Noto+Sans+TC:wght@400;700&family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        /* === 安全鎖定遮罩 (預設開啟) === */
+        #security-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #1a5f7a; z-index: 9999;
+            display: flex; flex-direction: column;
+            justify-content: center; align-items: center;
+            color: white; font-family: sans-serif;
+        }
+        #passcode-input {
+            padding: 10px; font-size: 1.2rem; border-radius: 8px; border: none;
+            text-align: center; margin-top: 15px; width: 150px;
+        }
+        #login-btn {
+            margin-top: 10px; padding: 8px 20px; background: #c0392b;
+            color: white; border: none; border-radius: 8px; font-size: 1rem; cursor: pointer;
+        }
+        /* 內容區域預設隱藏 */
+        #main-content { display: none; }
+
+        /* === 以下是原本的樣式 === */
+        :root {
+            --primary-blue: #1a5f7a; /* Seattle Blue */
+            --holiday-red: #c0392b; /* Holiday Red */
+            --holiday-green: #27ae60; /* Pine Green */
+            --bg-cream: #fdfbf7;
+            --card-bg: #ffffff;
+            --text-dark: #2c3e50;
+            --gold-accent: #f1c40f;
+            --ticket-color: #e74c3c; /* Alert Red */
+        }
+
+        body {
+            font-family: 'Poppins', 'Noto Sans TC', 'Noto Sans JP', sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--primary-blue);
+            color: var(--text-dark);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* === CSS Snow Effect === */
+        .snow-container {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            overflow: hidden; z-index: -1; pointer-events: none;
+            background-image: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.1) 0%, rgba(26, 95, 122, 0.5) 100%);
+        }
+        .snowflake {
+            position: absolute; width: 6px; height: 6px; background: white;
+            border-radius: 50%; opacity: 0.6; animation: fall linear infinite;
+        }
+        @keyframes fall { to { transform: translateY(105vh); } }
+
+        /* === Header Image === */
+        .hero-header {
+            background-image: linear-gradient(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.5)), url('https://images.unsplash.com/photo-1541457523724-95f54f7740cc?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=MnwxfDB8MXxyYW5kb218MHx8c2VhdHRsZSx3aW50ZXJ8fHx8fHwxNzAxODQzNDg5&ixlib=rb-4.0.3&q=80&w=1200');
+            background-size: cover; background-position: center;
+            color: white; text-align: center; padding: 60px 20px 40px;
+            border-bottom: 5px solid var(--holiday-red);
+        }
+        .hero-header h1 { margin: 0; font-size: 2.5rem; text-shadow: 2px 2px 4px rgba(0,0,0,0.5); }
+        .hero-header .subtitle { font-size: 1.1rem; opacity: 0.9; margin-top: 10px; }
+
+        /* === Main Container === */
+        .main-container {
+            max-width: 900px; margin: -30px auto 40px;
+            background: var(--bg-cream); padding: 25px;
+            border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            position: relative;
+        }
+
+        /* === Tabs === */
+        .tabs {
+            display: flex; justify-content: center; margin-bottom: 25px;
+            background: #eee; padding: 5px; border-radius: 30px;
+        }
+        .tab-btn {
+            flex: 1; background: none; border: none; padding: 12px 15px;
+            font-size: 1rem; cursor: pointer; color: #7f8c8d; font-weight: 600;
+            border-radius: 25px; transition: all 0.3s ease;
+        }
+        .tab-btn.active {
+            background: var(--holiday-red); color: white;
+            box-shadow: 0 4px 10px rgba(192, 57, 43, 0.3);
+        }
+        .tab-content { display: none; animation: fadeIn 0.6s ease; }
+        .tab-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* === Itinerary Styling === */
+        .day-header {
+            display: flex; align-items: center;
+            margin: 40px 0 25px; padding-bottom: 10px;
+            border-bottom: 2px dashed #ddd;
+        }
+        .day-header h2 { margin: 0; color: var(--primary-blue); font-size: 1.5rem; }
+        .day-icon { font-size: 1.8rem; margin-right: 10px; }
+
+        /* Event Card Style */
+        .event-card {
+            background: var(--card-bg); border-radius: 12px; padding: 18px;
+            margin-bottom: 18px; box-shadow: 0 4px 8px rgba(0,0,0,0.06);
+            border-left: 5px solid var(--holiday-green); position: relative;
+            transition: transform 0.2s;
+        }
+        .event-card:hover { transform: translateY(-2px); }
+        .event-card.restaurant { border-left-color: var(--holiday-red); }
+        .event-card.joint { border-left-color: var(--gold-accent); }
+        
+        .joint-tag {
+            position: absolute; top: 10px; right: 10px;
+            background: var(--gold-accent); color: var(--text-dark);
+            font-size: 0.75rem; padding: 3px 8px; border-radius: 10px; font-weight: bold;
+        }
+
+        .time {
+            display: inline-block; background: #eee; color: #555;
+            padding: 4px 10px; border-radius: 6px; font-weight: 600;
+            font-size: 0.9rem; margin-bottom: 8px;
+        }
+        .activity-title {
+            font-size: 1.2rem; font-weight: 700; margin-bottom: 8px;
+            color: var(--text-dark); display: flex; align-items: center; flex-wrap: wrap;
+        }
+        .activity-icon { margin-right: 8px; }
+        .details { color: #666; font-size: 0.95rem; }
+        .note-box {
+            background-color: #fff8e1; border-left: 4px solid var(--gold-accent);
+            padding: 12px; margin-top: 12px; border-radius: 8px; font-size: 0.9rem; color: #7f6000;
+        }
+
+        /* Booking Alert Tag */
+        .booking-tag {
+            display: inline-block;
+            background-color: #ffebee;
+            color: var(--ticket-color);
+            border: 1px solid var(--ticket-color);
+            border-radius: 4px;
+            padding: 2px 8px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            margin-left: 10px;
+            vertical-align: middle;
+        }
+
+        /* Map Button */
+        .map-btn {
+            display: inline-block; margin-top: 12px; padding: 6px 14px;
+            background-color: #f1f2f6; color: #57606f; text-decoration: none;
+            border-radius: 20px; font-size: 0.85rem; font-weight: bold;
+            border: 1px solid #ced6e0; transition: all 0.2s;
+        }
+        .map-btn:hover { background-color: #3498db; color: white; border-color: #3498db; }
+        .map-btn::before { content: '📍 '; }
+
+        /* Option Block */
+        .option-container { display: flex; gap: 15px; margin-top: 10px; }
+        .option-block {
+            flex: 1; background: #e3f2fd; padding: 15px;
+            border-radius: 10px; border: 2px solid #bbdefb;
+            text-decoration: none; color: inherit; display: block;
+        }
+        .option-block.rainy { background: #eceff1; border-color: #cfd8dc; }
+
+        @media (max-width: 600px) {
+             .hero-header h1 { font-size: 1.8rem; }
+             .option-container { flex-direction: column; }
+             .main-container { padding: 15px; margin-top: -20px;}
+        }
+    </style>
+</head>
+<body>
+
+<div id="security-overlay">
+    <h2>🔒 行程表已鎖定</h2>
+    <p>請輸入出發日期的四位數字 (12/27)</p>
+    <input type="password" id="passcode-input" placeholder="Passcode" inputmode="numeric">
+    <button id="login-btn" onclick="checkPass()">解鎖</button>
+</div>
+
+<div id="main-content">
+    <div class="snow-container">
+        <div class="snowflake" style="left: 10%; animation-duration: 10s;"></div>
+        <div class="snowflake" style="left: 30%; animation-duration: 8s;"></div>
+        <div class="snowflake" style="left: 70%; animation-duration: 12s;"></div>
+        <div class="snowflake" style="left: 50%; animation-duration: 15s;"></div>
+        <div class="snowflake" style="left: 90%; animation-duration: 9s;"></div>
+    </div>
+
+    <div class="hero-header">
+        <h1>🎄 Seattle Holiday Waterfront Trip 🎄</h1>
+        <div class="subtitle">Dec 27 - 29, 2025 | The Edgewater Hotel</div>
+    </div>
+
+    <div class="main-container">
+        <div class="tabs">
+            <button class="tab-btn active" onclick="openTab('zh')">繁體中文</button>
+            <button class="tab-btn" onclick="openTab('en')">English</button>
+            <button class="tab-btn" onclick="openTab('jp')">日本語</button>
+        </div>
+
+        <div id="zh" class="tab-content active">
+            <div class="day-header"><span class="day-icon">🚢</span><h2>Day 1: 12/27 (週六) - 渡輪與海灣</h2></div>
+
+            <div class="event-card">
+                <div class="time">09:30 - 10:00</div>
+                <div class="activity-title"><span class="activity-icon">🏨</span> The Edgewater 寄放行李</div>
+                <div class="details">爸爸將車停在對面的 Garage，媽媽小孩在大廳等。</div>
+                <a href="https://maps.app.goo.gl/3" target="_blank" class="map-btn">導航: 飯店</a>
+                <a href="https://maps.app.goo.gl/4" target="_blank" class="map-btn">導航: 停車場 (Garage)</a>
+            </div>
+
+            <div class="event-card" style="border-left-color: var(--primary-blue);">
+                <div class="time">10:15 - 11:30 (看天氣二選一)</div>
+                <div class="option-container">
+                    <div class="option-block">
+                        <strong>☀️ 方案 A (晴天):</strong><br>🎡 西雅圖摩天輪 <span class="booking-tag">🎟️ 請先購票</span><br>
+                        <a href="https://maps.app.goo.gl/5" target="_blank" class="map-btn">導航去這裡</a>
+                    </div>
+                    <div class="option-block rainy">
+                        <strong>🌧️ 方案 B (雨天):</strong><br>🐟 西雅圖水族館 <span class="booking-tag">🎟️ 請先購票</span><br>
+                        <a href="https://maps.app.goo.gl/6" target="_blank" class="map-btn">導航去這裡</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="event-card restaurant">
+                <div class="time">11:45 - 13:15</div>
+                <div class="activity-title"><span class="activity-icon">🍝</span> 午餐：Ivar's Acres of Clams</div>
+                <div class="details">地點：Pier 54 (就在渡輪碼頭隔壁，更近！)。</div>
+                <div class="note-box">💡 這是西雅圖老字號！兒童菜單有「義大利麵」和紙船帽子，小孩會愛。</div>
+                <a href="https://maps.app.goo.gl/7" target="_blank" class="map-btn">導航: Ivar's (Pier 54)</a>
+            </div>
+
+            <div class="event-card joint">
+                <span class="joint-tag">與 Yassy 家會合</span>
+                <div class="time">13:55 出發</div>
+                <div class="activity-title"><span class="activity-icon">⛴️</span> 搭乘渡輪 (Bainbridge Ferry)</div>
+                <div class="details">請於 13:30 在 Pier 52 集合買票 (Walk-on)。</div>
+                <a href="https://maps.app.goo.gl/8" target="_blank" class="map-btn">導航: 渡輪碼頭</a>
+            </div>
+
+            <div class="event-card joint">
+                <span class="joint-tag">與 Yassy 家會合</span>
+                <div class="time">14:40 - 16:30</div>
+                <div class="activity-title"><span class="activity-icon">🧸</span> KiDiMu 兒童博物館</div>
+                <div class="details">島上放電時間！</div>
+                <a href="https://maps.app.goo.gl/9" target="_blank" class="map-btn">導航: KiDiMu</a>
+            </div>
+
+            <div class="event-card restaurant">
+                <div class="time">17:30</div>
+                <div class="activity-title"><span class="activity-icon">🍔</span> 晚餐：Red Robin (Pier 55)</div>
+                <div class="details">市區用餐，隨後回飯店 Check-in。</div>
+                <a href="https://maps.app.goo.gl/10" target="_blank" class="map-btn">導航: Red Robin</a>
+            </div>
+
+            <div class="day-header"><span class="day-icon">🚀</span><h2>Day 2: 12/28 (週日) - 科學與太空針塔</h2></div>
+
+            <div class="event-card">
+                <div class="time">上午</div>
+                <div class="activity-title"><span class="activity-icon">🔬</span> 太平洋科學中心</div>
+                <div class="details">探索恐龍館與蝴蝶館。</div>
+                <div class="note-box">💡 如果有伴手禮，出發時順便帶去給 Homewood Suites 的朋友。</div>
+                <a href="https://maps.app.goo.gl/11" target="_blank" class="map-btn">導航: Science Center</a>
+            </div>
+
+            <div class="event-card restaurant">
+                <div class="time">中午</div>
+                <div class="activity-title"><span class="activity-icon">🥗</span> 午餐：Seattle Center Armory</div>
+                <a href="https://maps.app.goo.gl/12" target="_blank" class="map-btn">導航: Food Court</a>
+            </div>
+
+            <div class="event-card joint">
+                 <span class="joint-tag">與 Yassy 家會合</span>
+                <div class="time">下午</div>
+                <div class="activity-title">
+                    <span class="activity-icon">🗼</span> 太空針塔 & 遊戲場
+                    <span class="booking-tag">🎟️ 務必預先購票</span>
+                </div>
+                <div class="details">登塔看風景，並在樓下的 Artists at Play 遊戲場玩耍。</div>
+                <a href="https://maps.app.goo.gl/13" target="_blank" class="map-btn">導航: Space Needle</a>
+            </div>
+
+            <div class="event-card restaurant">
+                <div class="time">晚上</div>
+                <div class="activity-title"><span class="activity-icon">🍣</span> 晚餐：Kouyou Sushi</div>
+                <div class="details">火車送餐壽司！</div>
+                <div class="note-box">💡 記得要準時到喔！</div>
+                <a href="https://maps.app.goo.gl/14" target="_blank" class="map-btn">導航: Kouyou Sushi</a>
+            </div>
+
+            <div class="day-header"><span class="day-icon">🚗</span><h2>Day 3: 12/29 (週一) - 輕鬆賦歸</h2></div>
+
+            <div class="event-card">
+                <div class="time">09:30</div>
+                <div class="activity-title"><span class="activity-icon">🧳</span> 退房 & 上行李</div>
+            </div>
+
+            <div class="event-card" style="border-left-color: var(--primary-blue);">
+                <div class="time">10:30 - 12:00</div>
+                <div class="activity-title"><span class="activity-icon">🧩</span> 補玩 Day 1 沒去的景點</div>
+                <div class="option-container">
+                    <a href="https://maps.app.goo.gl/6" target="_blank" class="map-btn">導航: 水族館 <span class="booking-tag">🎟️</span></a>
+                    <a href="https://maps.app.goo.gl/5" target="_blank" class="map-btn">導航: 摩天輪 <span class="booking-tag">🎟️</span></a>
+                </div>
+            </div>
+
+            <div class="event-card restaurant">
+                <div class="time">12:15 - 13:45</div>
+                <div class="activity-title"><span class="activity-icon">🍱</span> 午餐：Japonessa Sushi Cocina</div>
+                <div class="details">地點：1st Ave (需走樓梯/坡)。</div>
+                <div class="note-box">💡 日式創意料理，有烏龍麵和壽司，口味很棒！</div>
+                <a href="https://maps.app.goo.gl/15" target="_blank" class="map-btn">導航: Japonessa</a>
+            </div>
+        </div>
+
+        <div id="en" class="tab-content">
+             <div class="day-header"><span class="day-icon">🚢</span><h2>Day 1: Dec 27 (Sat)</h2></div>
+             <div class="event-card">
+                <div class="time">09:30</div>
+                <div class="activity-title"><span class="activity-icon">🏨</span> Luggage Drop @ The Edgewater</div>
+                <div class="details">Dad parks at Bell St. Garage opposite. Family waits in lobby.</div>
+                <a href="https://maps.app.goo.gl/3" target="_blank" class="map-btn">Map: Hotel</a>
+                <a href="https://maps.app.goo.gl/4" target="_blank" class="map-btn">Map: Garage</a>
+            </div>
+            <div class="event-card" style="border-left-color: var(--primary-blue);">
+                <div class="time">10:15</div>
+                <div class="option-container">
+                    <div class="option-block">
+                        <strong>☀️ Plan A (Sunny):</strong><br>🎡 Great Wheel <span class="booking-tag">🎟️ Book Online</span><br>
+                        <a href="https://maps.app.goo.gl/5" target="_blank" class="map-btn">Map</a>
+                    </div>
+                    <div class="option-block rainy">
+                        <strong>🌧️ Plan B (Rainy):</strong><br>🐟 Aquarium <span class="booking-tag">🎟️ Book Online</span><br>
+                        <a href="https://maps.app.goo.gl/6" target="_blank" class="map-btn">Map</a>
+                    </div>
+                </div>
+            </div>
+            <div class="event-card restaurant">
+                <div class="time">11:45</div>
+                <div class="activity-title"><span class="activity-icon">🍝</span> Lunch: Ivar's Acres of Clams</div>
+                <div class="details">Located at Pier 54.</div>
+                <div class="note-box">💡 Classic spot! Kid-friendly pasta & paper hats available.</div>
+                <a href="https://maps.app.goo.gl/7" target="_blank" class="map-btn">Map: Ivar's</a>
+            </div>
+            <div class="event-card joint">
+                <span class="joint-tag">Meet Yassy Family</span>
+                <div class="time">Depart 13:55</div>
+                <div class="activity-title"><span class="activity-icon">⛴️</span> Ferry to Bainbridge</div>
+                <div class="details">Meet at Pier 52 at 13:30 for tickets.</div>
+                <a href="https://maps.app.goo.gl/8" target="_blank" class="map-btn">Map: Pier 52</a>
+            </div>
+            <div class="event-card joint">
+                <span class="joint-tag">Meet Yassy Family</span>
+                <div class="time">14:40</div>
+                <div class="activity-title"><span class="activity-icon">🧸</span> KiDiMu Museum</div>
+                <div class="details">Play time on the island!</div>
+                <a href="https://maps.app.goo.gl/9" target="_blank" class="map-btn">Map: KiDiMu</a>
+            </div>
+            <div class="event-card restaurant">
+                <div class="time">17:30</div>
+                <div class="activity-title"><span class="activity-icon">🍔</span> Dinner: Red Robin</div>
+                <div class="details">Dinner in Seattle, then walk back to hotel.</div>
+                <a href="https://maps.app.goo.gl/10" target="_blank" class="map-btn">Map: Red Robin</a>
+            </div>
+
+            <div class="day-header"><span class="day-icon">🚀</span><h2>Day 2: Dec 28 (Sun)</h2></div>
+            <div class="event-card">
+                <div class="time">Morning</div><div class="activity-title"><span class="activity-icon">🔬</span> Pacific Science Center</div>
+                <div class="note-box">💡 Drop off gifts at Homewood Suites on the way if walking.</div>
+                <a href="https://maps.app.goo.gl/11" target="_blank" class="map-btn">Map: Science Center</a>
+            </div>
+            <div class="event-card restaurant">
+                <div class="time">Noon</div><div class="activity-title"><span class="activity-icon">🥗</span> Lunch: Armory</div>
+                <a href="https://maps.app.goo.gl/12" target="_blank" class="map-btn">Map: Food Court</a>
+            </div>
+            <div class="event-card joint">
+                <span class="joint-tag">Meet Yassy Family</span>
+                <div class="time">Afternoon</div>
+                <div class="activity-title">
+                    <span class="activity-icon">🗼</span> Space Needle
+                    <span class="booking-tag">🎟️ Book Ahead</span>
+                </div>
+                <div class="details">Views & "Artists at Play" Playground.</div>
+                <a href="https://maps.app.goo.gl/13" target="_blank" class="map-btn">Map: Space Needle</a>
+            </div>
+            <div class="event-card restaurant">
+                <div class="time">Evening</div><div class="activity-title"><span class="activity-icon">🍣</span> Dinner: Kouyou Sushi</div>
+                <div class="details">Conveyor belt sushi with train delivery!</div>
+                <div class="note-box">💡 Please arrive on time!</div>
+                <a href="https://maps.app.goo.gl/14" target="_blank" class="map-btn">Map: Kouyou Sushi</a>
+            </div>
+
+            <div class="day-header"><span class="day-icon">🚗</span><h2>Day 3: Dec 29 (Mon)</h2></div>
+            <div class="event-card restaurant">
+                <div class="time">12:15</div><div class="activity-title"><span class="activity-icon">🍱</span> Lunch: Japonessa Sushi</div>
+                <div class="details">At 1st Ave (Up the stairs/hill).</div>
+                <div class="note-box">💡 Japanese fusion. Great Udon & Sushi.</div>
+                <a href="https://maps.app.goo.gl/15" target="_blank" class="map-btn">Map: Japonessa</a>
+            </div>
+        </div>
+
+        <div id="jp" class="tab-content">
+            <div class="day-header"><span class="day-icon">🚢</span><h2>1日目: 12/27 (土)</h2></div>
+            <div class="event-card">
+                <div class="time">09:30</div>
+                <div class="activity-title"><span class="activity-icon">🏨</span> ホテル荷物預かり (The Edgewater)</div>
+                <div class="details">パパは向かいの Bell St. Garage に駐車。ママと子供はロビーで待機。</div>
+                <a href="https://maps.app.goo.gl/3" target="_blank" class="map-btn">地図: ホテル</a>
+                <a href="https://maps.app.goo.gl/4" target="_blank" class="map-btn">地図: 駐車場</a>
+            </div>
+            <div class="event-card" style="border-left-color: var(--primary-blue);">
+                <div class="time">10:15</div>
+                <div class="option-container">
+                    <div class="option-block">
+                        <strong>☀️ 観覧車 (Wheel):</strong> <span class="booking-tag">🎟️ 要予約</span><br>
+                        <a href="https://maps.app.goo.gl/5" target="_blank" class="map-btn">地図</a>
+                    </div>
+                    <div class="option-block rainy">
+                        <strong>🌧️ 水族館 (Aquarium):</strong> <span class="booking-tag">🎟️ 要予約</span><br>
+                        <a href="https://maps.app.goo.gl/6" target="_blank" class="map-btn">地図</a>
+                    </div>
+                </div>
+            </div>
+            <div class="event-card restaurant">
+                <div class="time">11:45</div>
+                <div class="activity-title"><span class="activity-icon">🍝</span> ランチ：Ivar's Acres of Clams</div>
+                <div class="details">Pier 54。</div>
+                <div class="note-box">💡 子供用パスタや、遊べる紙の帽子があります！</div>
+                <a href="https://maps.app.goo.gl/7" target="_blank" class="map-btn">地図: Ivar's</a>
+            </div>
+            <div class="event-card joint">
+                <span class="joint-tag">Yassy家と合流</span>
+                <div class="time">13:55 出発</div>
+                <div class="activity-title"><span class="activity-icon">⛴️</span> フェリー (Bainbridge)</div>
+                <div class="details">13:30に Pier 52 集合 (チケット購入)。</div>
+                <a href="https://maps.app.goo.gl/8" target="_blank" class="map-btn">地図: Pier 52</a>
+            </div>
+            <div class="event-card joint">
+                <span class="joint-tag">Yassy家と合流</span>
+                <div class="time">14:40</div>
+                <div class="activity-title"><span class="activity-icon">🧸</span> KiDiMu 子供博物館</div>
+                <div class="details">島で遊び時間！</div>
+                <a href="https://maps.app.goo.gl/9" target="_blank" class="map-btn">地図: KiDiMu</a>
+            </div>
+            <div class="event-card restaurant">
+                <div class="time">17:30</div>
+                <div class="activity-title"><span class="activity-icon">🍔</span> 夕食：Red Robin</div>
+                <div class="details">夕食後、ホテルへ。</div>
+                <a href="https://maps.app.goo.gl/10" target="_blank" class="map-btn">地図: Red Robin</a>
+            </div>
+
+            <div class="day-header"><span class="day-icon">🚀</span><h2>2日目: 12/28 (日)</h2></div>
+            <div class="event-card">
+                <div class="time">午前</div><div class="activity-title"><span class="activity-icon">🔬</span> パシフィック・サイエンス・センター</div>
+                <div class="note-box">💡 徒歩の場合、途中で Homewood Suites に寄ってお土産を渡せます。</div>
+                <a href="https://maps.app.goo.gl/11" target="_blank" class="map-btn">地図</a>
+            </div>
+            <div class="event-card restaurant">
+                <div class="time">昼</div><div class="activity-title"><span class="activity-icon">🥗</span> ランチ：Armory</div>
+                <a href="https://maps.app.goo.gl/12" target="_blank" class="map-btn">地図</a>
+            </div>
+            <div class="event-card joint">
+                <span class="joint-tag">Yassy家と合流</span>
+                <div class="time">午後</div>
+                <div class="activity-title">
+                    <span class="activity-icon">🗼</span> スペースニードル
+                    <span class="booking-tag">🎟️ 要・事前予約</span>
+                </div>
+                <div class="details">展望台と、下の公園 (Artists at Play) で遊びます。</div>
+                <a href="https://maps.app.goo.gl/13" target="_blank" class="map-btn">地図</a>
+            </div>
+            <div class="event-card restaurant">
+                <div class="time">夜</div><div class="activity-title"><span class="activity-icon">🍣</span> 夕食：Kouyou Sushi</div>
+                <div class="details">新幹線が運んでくるお寿司！</div>
+                <div class="note-box">💡 時間厳守でお願いします。</div>
+                <a href="https://maps.app.goo.gl/14" target="_blank" class="map-btn">地図</a>
+            </div>
+
+            <div class="day-header"><span class="day-icon">🚗</span><h2>3日目: 12/29 (月)</h2></div>
+            <div class="event-card restaurant">
+                <div class="time">12:15</div><div class="activity-title"><span class="activity-icon">🍱</span> ランチ：Japonessa Sushi</div>
+                <div class="details">1st Ave (階段/坂あり)。</div>
+                <div class="note-box">💡 和食フュージョン。うどんやお寿司が美味しいです。</div>
+                <a href="https://maps.app.goo.gl/15" target="_blank" class="map-btn">地図</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // === 密碼檢查功能 ===
+    function checkPass() {
+        var input = document.getElementById("passcode-input").value;
+        // 這裡設定密碼，預設是 '1227'
+        if(input === "1227") {
+            document.getElementById("security-overlay").style.display = "none";
+            document.getElementById("main-content").style.display = "block";
+            // 讓內容出現後，確保 Tab 功能正常
+            document.querySelector("#zh").style.display = "block";
+        } else {
+            alert("密碼錯誤 (出發日期的四個數字)");
+            document.getElementById("passcode-input").value = "";
+        }
+    }
+
+    // === 原本的 Tab 功能 ===
+    function openTab(lang) {
+        var i;
+        var x = document.getElementsByClassName("tab-content");
+        var buttons = document.getElementsByClassName("tab-btn");
+        for (i = 0; i < x.length; i++) {
+            x[i].style.display = "none"; x[i].classList.remove("active");
+        }
+        for (i = 0; i < buttons.length; i++) {
+            buttons[i].classList.remove("active");
+        }
+        document.getElementById(lang).style.display = "block";
+        setTimeout(() => { document.getElementById(lang).classList.add("active"); }, 10);
+        document.querySelector(`button[onclick="openTab('${lang}')"]`).classList.add("active");
+    }
+</script>
+
+</body>
+</html>
